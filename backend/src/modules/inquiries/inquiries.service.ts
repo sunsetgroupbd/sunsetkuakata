@@ -15,8 +15,25 @@ export class InquiriesService {
 
     const projectSlug = dto.projectSlug?.trim() || "sunset-group";
 
-    // Auto-detect source if not explicitly provided
-    let source = dto.source?.trim();
+    // Explicit source wins. QR submissions are attributed separately so they can
+    // be reviewed in their own admin section without parsing the message text.
+    let source = dto.source?.trim() || "";
+    let qrCampaignId = dto.qrCampaignId?.trim() || null;
+
+    if (qrCampaignId) {
+      const campaign = await this.prisma.qrCampaign.findUnique({
+        where: { id: qrCampaignId },
+        select: { id: true, isActive: true },
+      });
+
+      if (!campaign || !campaign.isActive) {
+        qrCampaignId = null;
+      } else if (!source) {
+        source = "QR_SCAN";
+      }
+    }
+
+    // Auto-detect website source if not explicitly provided
     if (!source && origin) {
       if (origin.includes("sunsetgroupbd.com")) {
         source = "Sunset Group Website";
@@ -24,10 +41,14 @@ export class InquiriesService {
         source = "Sunset Kuakata Website";
       }
     }
+    source = source || "WEBSITE";
 
+    const sourceLabel = source === "QR_SCAN" ? "QR Scan" : source;
     let finalMessage = dto.message ? dto.message.trim() : "";
-    if (source && !finalMessage.toLowerCase().includes("[source:")) {
-      finalMessage = finalMessage ? `${finalMessage} [Source: ${source}]` : `[Source: ${source}]`;
+    if (!finalMessage.toLowerCase().includes("[source:")) {
+      finalMessage = finalMessage
+        ? `${finalMessage} [Source: ${sourceLabel}]`
+        : `[Source: ${sourceLabel}]`;
     }
 
     try {
@@ -39,6 +60,8 @@ export class InquiriesService {
           projectSlug,
           packageSlug: dto.packageSlug || null,
           message: finalMessage || null,
+          source,
+          qrCampaignId,
           ipAddress: ipAddress ? ipAddress.trim() : null,
         },
       });
@@ -55,6 +78,8 @@ export class InquiriesService {
               projectSlug,
               packageSlug: dto.packageSlug || null,
               message: finalMessage || null,
+              source,
+              qrCampaignId,
               ipAddress: ipAddress ? ipAddress.trim() : null,
             },
           });
@@ -68,6 +93,8 @@ export class InquiriesService {
               projectSlug,
               packageSlug: dto.packageSlug || null,
               message: finalMessage || null,
+              source,
+              qrCampaignId,
             },
           });
         }
@@ -76,7 +103,7 @@ export class InquiriesService {
     }
   }
 
-  async findAll(projectSlug?: string, status?: string, search?: string) {
+  async findAll(projectSlug?: string, status?: string, search?: string, source?: string) {
     const where: any = {};
 
     if (projectSlug && projectSlug !== "all") {
@@ -85,6 +112,14 @@ export class InquiriesService {
 
     if (status && status !== "all") {
       where.status = status;
+    }
+
+    if (source && source !== "all") {
+      if (source === "QR" || source === "QR_SCAN" || source === "QR Scan") {
+        where.source = { in: ["QR_SCAN", "QR", "QR Scan"] };
+      } else {
+        where.source = source;
+      }
     }
 
     if (search && search.trim().length > 0) {
@@ -126,11 +161,12 @@ export class InquiriesService {
   }
 
   async getStats() {
-    const [total, newCount, contactedCount, convertedCount] = await Promise.all([
+    const [total, newCount, contactedCount, convertedCount, qrCount] = await Promise.all([
       this.prisma.inquiry.count(),
       this.prisma.inquiry.count({ where: { status: "NEW" } }),
       this.prisma.inquiry.count({ where: { status: "CONTACTED" } }),
       this.prisma.inquiry.count({ where: { status: "CONVERTED" } }),
+      this.prisma.inquiry.count({ where: { source: { in: ["QR_SCAN", "QR", "QR Scan"] } } }),
     ]);
 
     return {
@@ -138,6 +174,7 @@ export class InquiriesService {
       new: newCount,
       contacted: contactedCount,
       converted: convertedCount,
+      qr: qrCount,
     };
   }
 }

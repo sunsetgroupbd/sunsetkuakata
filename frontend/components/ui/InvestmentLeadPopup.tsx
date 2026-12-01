@@ -52,11 +52,12 @@ export function InvestmentLeadPopup() {
   const [isSuccess, setIsSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
-  // Do not show popup on admin panel
-  const isAdmin = pathname?.startsWith("/admin");
+  // Do not show popup on admin panel or the dedicated QR landing page
+  const isSuppressed =
+    pathname?.startsWith("/admin") || pathname?.startsWith("/qr");
 
   useEffect(() => {
-    if (isAdmin) return;
+    if (isSuppressed) return;
 
     // Check if dismissed during current session
     const dismissed = sessionStorage.getItem("sunset_invest_popup_dismissed");
@@ -67,9 +68,9 @@ export function InvestmentLeadPopup() {
       }, 800);
       return () => clearTimeout(timer);
     }
-  }, [isAdmin]);
+  }, [isSuppressed]);
 
-  if (isAdmin) {
+  if (isSuppressed) {
     return null;
   }
 

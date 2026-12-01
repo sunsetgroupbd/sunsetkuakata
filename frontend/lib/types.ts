@@ -141,7 +141,23 @@ export interface InquiryPayload {
   projectSlug: string;
   packageSlug?: string;
   message?: string;
+  source?: string;
+  qrCampaignId?: string;
   website?: string; // honeypot field
+}
+
+export interface QrCampaign {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string | null;
+  isActive: boolean;
+  scanCount: number;
+  createdAt: string;
+  updatedAt: string;
+  _count?: {
+    inquiries: number;
+  };
 }
 
 export interface ApiResponse<T> {

@@ -35,10 +35,19 @@ export class CreateInquiryDto {
   @IsString()
   message?: string;
 
-  @ApiProperty({ example: "Sunset Group Website", required: false })
+  @ApiProperty({ example: "QR_SCAN", required: false })
   @IsOptional()
   @IsString()
   source?: string;
+
+  @ApiProperty({
+    example: "0f9d2c55-7a4f-4f30-b9e4-31caaf9a15b8",
+    required: false,
+    description: "Optional QR campaign ID for attribution",
+  })
+  @IsOptional()
+  @IsString()
+  qrCampaignId?: string;
 
   // Honeypot field (hidden from real users, bots fill this)
   @IsOptional()

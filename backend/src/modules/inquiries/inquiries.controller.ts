@@ -53,16 +53,18 @@ export class InquiriesController {
   @Get()
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: "Admin: Get all inquiries with optional project, status, and search filters" })
+  @ApiOperation({ summary: "Admin: Get all inquiries with optional project, status, source, and search filters" })
   @ApiQuery({ name: "projectSlug", required: false })
   @ApiQuery({ name: "status", required: false })
   @ApiQuery({ name: "search", required: false })
+  @ApiQuery({ name: "source", required: false, description: "Use QR to fetch only QR-scanned leads" })
   async findAll(
     @Query("projectSlug") projectSlug?: string,
     @Query("status") status?: string,
     @Query("search") search?: string,
+    @Query("source") source?: string,
   ) {
-    const data = await this.inquiriesService.findAll(projectSlug, status, search);
+    const data = await this.inquiriesService.findAll(projectSlug, status, search, source);
     return ApiResponse.success(data, "Inquiries retrieved successfully");
   }
 

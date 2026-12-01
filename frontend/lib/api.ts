@@ -135,6 +135,8 @@ export async function submitInquiry(payload: InquiryPayload): Promise<{ success:
           message: payload.message || "Investment inquiry via website",
           status: "NEW",
           notes: null,
+          source: payload.source || "WEBSITE",
+          qrCampaignId: payload.qrCampaignId || null,
           createdAt: new Date().toISOString(),
         };
         localStorage.setItem("sunset_cached_leads", JSON.stringify([newLead, ...cached]));
@@ -145,28 +147,13 @@ export async function submitInquiry(payload: InquiryPayload): Promise<{ success:
 
     return { success: true };
   } catch {
-    // If backend is off, emulate graceful receipt in dev or alert user
-    if (typeof window !== "undefined") {
-      try {
-        const cached = JSON.parse(localStorage.getItem("sunset_cached_leads") || "[]");
-        const newLead = {
-          id: "lead-" + Date.now(),
-          fullName: payload.fullName,
-          phone: payload.phone,
-          email: payload.email || null,
-          projectSlug: payload.projectSlug || "kuakata-hotel",
-          packageSlug: payload.packageSlug || "general",
-          message: payload.message || "Investment inquiry via website",
-          status: "NEW",
-          notes: null,
-          createdAt: new Date().toISOString(),
-        };
-        localStorage.setItem("sunset_cached_leads", JSON.stringify([newLead, ...cached]));
-      } catch {
-        // ignore
-      }
-    }
-    return { success: true, message: "Inquiry recorded locally (API offline mode)." };
+    // Never report success when the server was unreachable: a QR lead captured
+    // at a fair must either reach the CRM or tell the visitor to retry/call.
+    return {
+      success: false,
+      message:
+        "Could not reach the server. Please check your internet connection and try again, or call/WhatsApp us directly.",
+    };
   }
 }
 

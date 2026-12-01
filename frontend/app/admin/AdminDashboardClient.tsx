@@ -37,9 +37,11 @@ import {
   Building2,
   ChevronLeft,
   ChevronRight,
+  QrCode,
 } from "lucide-react";
 import { WhatsAppIcon } from "@/components/svg/WhatsAppIcon";
 import { BdtIcon } from "@/components/svg/BdtIcon";
+import { AdminQrPanel } from "@/components/admin/AdminQrPanel";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api/v1";
 
@@ -53,6 +55,8 @@ interface Lead {
   message?: string | null;
   status: "NEW" | "CONTACTED" | "FOLLOW_UP" | "CONVERTED" | "CLOSED";
   notes?: string | null;
+  source?: string | null;
+  qrCampaignId?: string | null;
   ipAddress?: string | null;
   createdAt: string;
 }
@@ -122,8 +126,8 @@ export function AdminDashboardClient() {
   const [createAdminError, setCreateAdminError] = useState<string | null>(null);
   const [createAdminSuccess, setCreateAdminSuccess] = useState<string | null>(null);
 
-  // Navigation Tab State ("leads" | "sunset-group" | "packages" | "admins")
-  const [activeTab, setActiveTab] = useState<"leads" | "sunset-group" | "packages" | "admins">("leads");
+  // Navigation Tab State ("leads" | "sunset-group" | "qr" | "packages" | "admins")
+  const [activeTab, setActiveTab] = useState<"leads" | "sunset-group" | "qr" | "packages" | "admins">("leads");
 
   // Admin Users List State
   const [adminUsersList, setAdminUsersList] = useState<AdminUser[]>([]);
@@ -179,6 +183,11 @@ export function AdminDashboardClient() {
     if (!msg) return null;
     const match = msg.match(/\[Source:\s*([^\]]+)\]/i);
     return match ? match[1].trim() : null;
+  };
+
+  const isQrLead = (lead: Lead) => {
+    const source = (lead.source || extractLeadSource(lead.message) || "").toLowerCase();
+    return source === "qr_scan" || source === "qr scan" || source === "qr";
   };
 
   // Lead Notes Modal State
@@ -1154,16 +1163,30 @@ export function AdminDashboardClient() {
   };
 
   // Dedicated Scope Counts
-  const kuakataLeadsCount = useMemo(() => leads.filter((l) => !isSunsetGroupLead(l)).length, [leads]);
-  const sunsetGroupLeadsCount = useMemo(() => leads.filter(isSunsetGroupLead).length, [leads]);
+  const kuakataLeadsCount = useMemo(
+    () => leads.filter((l) => !isSunsetGroupLead(l) && !isQrLead(l)).length,
+    [leads]
+  );
+  const sunsetGroupLeadsCount = useMemo(
+    () => leads.filter((l) => isSunsetGroupLead(l) && !isQrLead(l)).length,
+    [leads]
+  );
+  const qrLeadsCount = useMemo(() => leads.filter(isQrLead).length, [leads]);
 
   // Filtered Leads
   const filteredLeads = useMemo(() => {
     return leads.filter((lead) => {
-      // Partition by Tab (Sunset Kuakata vs Sunset Group Corporate)
-      const isSunset = isSunsetGroupLead(lead);
-      if (activeTab === "sunset-group" && !isSunset) return false;
-      if (activeTab === "leads" && isSunset) return false;
+      // QR leads live in their own section and never mix with the normal CRM tabs.
+      if (activeTab === "qr") {
+        if (!isQrLead(lead)) return false;
+      } else {
+        if (isQrLead(lead)) return false;
+
+        // Partition by Tab (Sunset Kuakata vs Sunset Group Corporate)
+        const isSunset = isSunsetGroupLead(lead);
+        if (activeTab === "sunset-group" && !isSunset) return false;
+        if (activeTab === "leads" && isSunset) return false;
+      }
 
       // Visibility Filter (Active, Hidden, All)
       const isHidden = hiddenLeadIds.has(lead.id);
@@ -1232,12 +1255,22 @@ export function AdminDashboardClient() {
 
   // Lead Counts for Tabs in Active Scope
   const activeLeadsCount = useMemo(() => {
-    const scope = activeTab === "sunset-group" ? leads.filter(isSunsetGroupLead) : leads.filter((l) => !isSunsetGroupLead(l));
+    const scope =
+      activeTab === "qr"
+        ? leads.filter(isQrLead)
+        : activeTab === "sunset-group"
+        ? leads.filter((l) => isSunsetGroupLead(l) && !isQrLead(l))
+        : leads.filter((l) => !isSunsetGroupLead(l) && !isQrLead(l));
     return scope.filter((l) => !hiddenLeadIds.has(l.id)).length;
   }, [leads, hiddenLeadIds, activeTab]);
 
   const hiddenLeadsCount = useMemo(() => {
-    const scope = activeTab === "sunset-group" ? leads.filter(isSunsetGroupLead) : leads.filter((l) => !isSunsetGroupLead(l));
+    const scope =
+      activeTab === "qr"
+        ? leads.filter(isQrLead)
+        : activeTab === "sunset-group"
+        ? leads.filter((l) => isSunsetGroupLead(l) && !isQrLead(l))
+        : leads.filter((l) => !isSunsetGroupLead(l) && !isQrLead(l));
     return scope.filter((l) => hiddenLeadIds.has(l.id)).length;
   }, [leads, hiddenLeadIds, activeTab]);
 
@@ -1261,7 +1294,12 @@ export function AdminDashboardClient() {
 
   // Statistics for the Active Scope
   const stats = useMemo(() => {
-    const scope = activeTab === "sunset-group" ? leads.filter(isSunsetGroupLead) : leads.filter((l) => !isSunsetGroupLead(l));
+    const scope =
+      activeTab === "qr"
+        ? leads.filter(isQrLead)
+        : activeTab === "sunset-group"
+        ? leads.filter((l) => isSunsetGroupLead(l) && !isQrLead(l))
+        : leads.filter((l) => !isSunsetGroupLead(l) && !isQrLead(l));
     const total = scope.length;
     const newCount = scope.filter((l) => l.status === "NEW").length;
     const contacted = scope.filter((l) => l.status === "CONTACTED").length;
@@ -1571,7 +1609,7 @@ export function AdminDashboardClient() {
           </div>
         </div>
 
-        {/* Tab Navigation: Kuakata Leads vs Sunset Group Leads vs Packages vs Admins */}
+        {/* Tab Navigation: Kuakata Leads vs Sunset Group Leads vs QR Leads vs Packages vs Admins */}
         <div className="flex border-b border-ink/15 gap-2 sm:gap-6 overflow-x-auto pb-1">
           <button
             onClick={() => setActiveTab("leads")}
@@ -1600,6 +1638,21 @@ export function AdminDashboardClient() {
             <span>Sunset Group Leads</span>
             <span className="bg-amber-100 text-amber-900 text-xs px-2 py-0.5 rounded-full font-bold border border-amber-300">
               {sunsetGroupLeadsCount}
+            </span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab("qr")}
+            className={`pb-3 font-semibold text-xs sm:text-base border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 sm:gap-2 whitespace-nowrap ${
+              activeTab === "qr"
+                ? "border-green-900 text-green-900 font-bold"
+                : "border-transparent text-grey-700 hover:text-ink"
+            }`}
+          >
+            <QrCode className="w-4 h-4 text-green-900" />
+            <span>QR Leads</span>
+            <span className="bg-green-900/10 text-green-900 text-xs px-2 py-0.5 rounded-full font-bold">
+              {qrLeadsCount}
             </span>
           </button>
 
@@ -2342,7 +2395,12 @@ export function AdminDashboardClient() {
           </div>
         )}
 
-        {/* TAB 2: PACKAGES & PRICING MANAGER */}
+        {/* TAB 3: QR LEAD CAPTURE */}
+        {activeTab === "qr" && (
+          <AdminQrPanel token={token} isBackendConnected={isBackendConnected} />
+        )}
+
+        {/* TAB 4: PACKAGES & PRICING MANAGER */}
         {activeTab === "packages" && (
           <div className="space-y-6">
 
@@ -2621,7 +2679,7 @@ export function AdminDashboardClient() {
           </div>
         )}
 
-        {/* TAB 3: ADMIN USERS MANAGEMENT */}
+        {/* TAB 5: ADMIN USERS MANAGEMENT */}
         {activeTab === "admins" && (
           <div className="space-y-6">
             {/* Header & Quick Actions */}

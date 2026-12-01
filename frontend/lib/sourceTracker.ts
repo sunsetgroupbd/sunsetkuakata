@@ -26,6 +26,14 @@ export function detectLeadSource(): string {
       return "WhatsApp";
     }
 
+    if (
+      search.includes("utm_source=qr") ||
+      search.includes("utm_medium=qr") ||
+      search.includes("source=qr")
+    ) {
+      return "QR Scan";
+    }
+
     if (search.includes("utm_source=")) {
       const match = window.location.search.match(/[?&]utm_source=([^&]+)/i);
       if (match && match[1]) return decodeURIComponent(match[1]);

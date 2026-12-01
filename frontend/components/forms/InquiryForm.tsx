@@ -34,9 +34,16 @@ type InquiryFormValues = z.infer<typeof inquirySchema>;
 interface InquiryFormProps {
   initialProject?: string;
   initialPackage?: string;
+  leadSource?: string;
+  qrCampaignId?: string;
 }
 
-export function InquiryForm({ initialProject = "sun-care", initialPackage = "" }: InquiryFormProps) {
+export function InquiryForm({
+  initialProject = "sun-care",
+  initialPackage = "",
+  leadSource,
+  qrCampaignId,
+}: InquiryFormProps) {
   const { locale } = useLanguage();
   const isBn = locale === "bn";
 
@@ -81,10 +88,11 @@ export function InquiryForm({ initialProject = "sun-care", initialPackage = "" }
     setFeedbackMessage("");
 
     try {
-      const source = detectLeadSource();
+      const source = leadSource || detectLeadSource();
+      const sourceLabel = source === "QR_SCAN" ? "QR Scan" : source;
       const formattedMessage = data.message
-        ? `[Source: ${source}] ${data.message}`
-        : `[Source: ${source}] Inquiry submitted via website form.`;
+        ? `[Source: ${sourceLabel}] ${data.message}`
+        : `[Source: ${sourceLabel}] Inquiry submitted via website form.`;
 
       const res = await submitInquiry({
         fullName: data.fullName,
@@ -93,6 +101,8 @@ export function InquiryForm({ initialProject = "sun-care", initialPackage = "" }
         projectSlug: data.projectSlug,
         packageSlug: data.packageSlug || undefined,
         message: formattedMessage,
+        source,
+        qrCampaignId: qrCampaignId || undefined,
       });
 
       if (res.success) {
