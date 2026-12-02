@@ -96,7 +96,22 @@ export function ProfitCalculatorClient({
   const customPresets = [500000, 1000000, 2500000, 5000000, 10000000];
 
   return (
-    <div className="space-y-10 max-w-4xl mx-auto">
+    <>
+      <div className="text-center max-w-2xl mx-auto space-y-4">
+        <span className="text-xs uppercase tracking-[0.18em] font-medium text-grey-700">
+          {isBn ? "স্বচ্ছ আর্থিক কাঠামো" : "Transparent Financial Framework"}
+        </span>
+        <h1 className="font-serif text-4xl sm:text-5xl text-ink">
+          {isBn ? "মুনাফা ও মালিকানা ক্যালকুলেটর" : "Profit & Ownership Calculator"}
+        </h1>
+        <p className="text-base text-grey-700 leading-relaxed">
+          {isBn
+            ? "মোট মূল্য, প্রারম্ভিক বুকিং মানি, অবশিষ্ট ব্যালেন্স এবং আবাসন সুবিধা পর্যালোচনা করতে একটি মালিকানা প্যাকেজ নির্বাচন করুন।"
+            : "Select an ownership package to review total price, initial booking money, remaining balance, and accommodation days."}
+        </p>
+      </div>
+
+      <div className="space-y-10 max-w-4xl mx-auto">
       {/* Mode Selector */}
       <div className="flex border border-ink/15 rounded-xl overflow-hidden max-w-sm mx-auto shadow-xs bg-white p-1">
         <button
@@ -129,10 +144,10 @@ export function ProfitCalculatorClient({
             <div>
               <div className="flex items-center gap-2 mb-3">
                 <span className="w-5 h-5 rounded-full bg-green-900 text-white flex items-center justify-center text-[10px] font-bold">
-                  ১
+                  {isBn ? "১" : "1"}
                 </span>
                 <label className="text-xs uppercase tracking-wider text-grey-700 font-semibold">
-                  {isBn ? "প্রকল্প নির্বাচন করুন:" : "1. Select Project:"}
+                  {isBn ? "প্রকল্প নির্বাচন করুন:" : "Select Project:"}
                 </label>
               </div>
 
@@ -159,10 +174,10 @@ export function ProfitCalculatorClient({
             <div>
               <div className="flex items-center gap-2 mb-3">
                 <span className="w-5 h-5 rounded-full bg-green-900 text-white flex items-center justify-center text-[10px] font-bold">
-                  ২
+                  {isBn ? "২" : "2"}
                 </span>
                 <label className="text-xs uppercase tracking-wider text-grey-700 font-semibold">
-                  {isBn ? "মালিকানা প্যাকেজ স্তর নির্বাচন করুন:" : "2. Select Ownership Tier:"}
+                  {isBn ? "মালিকানা প্যাকেজ স্তর নির্বাচন করুন:" : "Select Ownership Tier:"}
                 </label>
               </div>
 
@@ -186,7 +201,7 @@ export function ProfitCalculatorClient({
                           </span>
                         </div>
                         <span className="text-[10px] px-1.5 py-0.5 rounded bg-sand font-medium text-grey-700 block">
-                          {pkg.unitMultiplier}x {isBn ? "ইউনিট" : "Unit"}
+                          {isBn ? `${toBengaliNumber(pkg.unitMultiplier)}x ইউনিট` : `${pkg.unitMultiplier}x Unit`}
                         </span>
                       </div>
 
@@ -234,7 +249,7 @@ export function ProfitCalculatorClient({
                 className="w-full border border-ink/20 px-4 py-3 bg-paper text-ink font-serif text-2xl font-bold rounded-xl focus:border-green-900 focus:outline-none tabular-nums"
               />
               <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-medium text-grey-700">
-                BDT (টাকা)
+                {isBn ? "টাকা (BDT)" : "BDT"}
               </span>
             </div>
             <span className="text-[11px] text-grey-700 block">
@@ -290,7 +305,13 @@ export function ProfitCalculatorClient({
               {isBn ? "হিসাব ও অর্থ পরিশোধ বিবরণী" : "Financial Breakdown & Allocation"}
             </h3>
             <span className="text-[10px] sm:text-xs font-semibold text-green-900 bg-white px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full border border-green-900/20 shadow-2xs whitespace-nowrap">
-              {mode === "package" ? `${selectedPkg.unitMultiplier}x Unit Share` : "Custom Share"}
+              {mode === "package"
+                ? isBn
+                  ? `${toBengaliNumber(selectedPkg.unitMultiplier)}x ইউনিট শেয়ার`
+                  : `${selectedPkg.unitMultiplier}x Unit Share`
+                : isBn
+                ? "কাস্টম শেয়ার"
+                : "Custom Share"}
             </span>
           </div>
 
@@ -312,7 +333,7 @@ export function ProfitCalculatorClient({
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2">
                 <div>
                   <div className="font-serif text-2xl sm:text-3xl md:text-4xl font-extrabold text-green-900 tracking-tight tabular-nums flex items-baseline gap-1">
-                    <span>৳ {estimatedMonthly.toLocaleString("en-IN")}</span>
+                    <span>৳ {isBn ? toBengaliNumber(estimatedMonthly.toLocaleString("en-IN")) : estimatedMonthly.toLocaleString("en-IN")}</span>
                     <span className="text-xs sm:text-sm font-normal text-grey-700">
                       /{isBn ? "মাস" : "mo"}
                     </span>
@@ -365,7 +386,7 @@ export function ProfitCalculatorClient({
                 {formatLakhBDT(currentPrice, locale)}
               </div>
               <div className="text-[8.5px] sm:text-[10px] text-grey-700 truncate">
-                (৳ {currentPrice.toLocaleString("en-IN")})
+                (৳ {isBn ? toBengaliNumber(currentPrice.toLocaleString("en-IN")) : currentPrice.toLocaleString("en-IN")})
               </div>
             </div>
 
@@ -379,7 +400,7 @@ export function ProfitCalculatorClient({
                 {formatLakhBDT(currentBooking, locale)}
               </div>
               <div className="text-[8.5px] sm:text-[10px] text-green-900/80 truncate">
-                (৳ {currentBooking.toLocaleString("en-IN")})
+                (৳ {isBn ? toBengaliNumber(currentBooking.toLocaleString("en-IN")) : currentBooking.toLocaleString("en-IN")})
               </div>
             </div>
 
@@ -392,7 +413,7 @@ export function ProfitCalculatorClient({
                 {formatLakhBDT(currentRemaining, locale)}
               </div>
               <div className="text-[8.5px] sm:text-[10px] text-grey-700 truncate">
-                (৳ {currentRemaining.toLocaleString("en-IN")})
+                (৳ {isBn ? toBengaliNumber(currentRemaining.toLocaleString("en-IN")) : currentRemaining.toLocaleString("en-IN")})
               </div>
             </div>
           </div>
@@ -443,7 +464,9 @@ export function ProfitCalculatorClient({
                       </span>
                       <span className="font-serif font-bold text-ink">
                         {selectedPkg.stayDaysDfi
-                          ? `${isBn ? "কুয়াকাটা" : "Kuakata"} ${formatNumber(selectedPkg.stayDays || 0)}d + DFI ${formatNumber(selectedPkg.stayDaysDfi)}d`
+                          ? isBn
+                            ? `কুয়াকাটা ${formatNumber(selectedPkg.stayDays || 0)} দিন + ডিএফআই ${formatNumber(selectedPkg.stayDaysDfi)} দিন`
+                            : `Kuakata ${selectedPkg.stayDays || 0}d + DFI ${selectedPkg.stayDaysDfi}d`
                           : `${formatNumber(selectedPkg.stayDays || 0)} ${isBn ? "দিন" : "days"}`}
                       </span>
                     </div>
@@ -454,7 +477,7 @@ export function ProfitCalculatorClient({
                     {Boolean(selectedPkg.nominatedPeople && selectedPkg.nominatedPeople > 0) && (
                       <span className="flex items-center gap-1 text-ink font-medium">
                         <Users className="w-3.5 h-3.5 text-green-900" />
-                        {isBn ? `মনোনীত ব্যক্তি: ${selectedPkg.nominatedPeople} জন` : `Nominated: ${selectedPkg.nominatedPeople} Persons`}
+                        {isBn ? `মনোনীত ব্যক্তি: ${formatNumber(selectedPkg.nominatedPeople || 0)} জন` : `Nominated: ${selectedPkg.nominatedPeople} Persons`}
                       </span>
                     )}
                     {Boolean(selectedPkg.insuranceCoverage && selectedPkg.insuranceCoverage > 0) && (
@@ -466,7 +489,7 @@ export function ProfitCalculatorClient({
                     {Boolean(selectedPkg.discountPercent && selectedPkg.discountPercent > 0) && (
                       <span className="flex items-center gap-1 text-ink font-medium">
                         <Percent className="w-3.5 h-3.5 text-green-900" />
-                        {isBn ? `রিসোর্ট ডিসকাউন্ট: ${selectedPkg.discountPercent}%` : `Discount: ${selectedPkg.discountPercent}%`}
+                        {isBn ? `রিসোর্ট ডিসকাউন্ট: ${formatNumber(selectedPkg.discountPercent || 0)}%` : `Discount: ${selectedPkg.discountPercent}%`}
                       </span>
                     )}
                   </div>
@@ -487,10 +510,11 @@ export function ProfitCalculatorClient({
 
           <Button href="tel:+8801325074535" variant="outline" className="w-full sm:w-auto rounded-xl">
             <PhoneCall className="w-4 h-4 mr-2 text-green-900" />
-            <span>{isBn ? "পরামর্শের জন্য কল করুন: +8801325074535" : "Call Advisor: +8801325074535"}</span>
+            <span>{isBn ? "পরামর্শের জন্য কল করুন: +৮৮০১৩২৫০৭৪৫৩৫" : "Call Advisor: +8801325074535"}</span>
           </Button>
         </div>
       </Card>
     </div>
+    </>
   );
 }

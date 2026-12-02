@@ -24,18 +24,6 @@ export default async function ProfitCalculatorPage({
   return (
     <div className="bg-paper min-h-screen pt-[calc(var(--header-h)+24px)] pb-24 border-b border-ink/10">
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-        <div className="text-center max-w-2xl mx-auto space-y-4">
-          <span className="text-xs uppercase tracking-[0.18em] font-medium text-grey-700">
-            Transparent Financial Framework
-          </span>
-          <h1 className="font-serif text-4xl sm:text-5xl text-ink">
-            Profit & Ownership Calculator
-          </h1>
-          <p className="text-base text-grey-700 leading-relaxed">
-            Select an ownership package to review total price, initial booking money, remaining balance, and accommodation days.
-          </p>
-        </div>
-
         <ProfitCalculatorClient
           packages={packages}
           config={config}
