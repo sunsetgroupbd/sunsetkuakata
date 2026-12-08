@@ -35,10 +35,13 @@ export class InquiriesService {
 
     // Auto-detect website source if not explicitly provided
     if (!source && origin) {
-      if (origin.includes("sunsetgroupbd.com")) {
+      const normalizedOrigin = origin.toLowerCase();
+      if (normalizedOrigin.includes("sunsetgroupbd.com")) {
         source = "Sunset Group Website";
-      } else if (origin.includes("sunsetkuakatahotel.com")) {
+      } else if (normalizedOrigin.includes("sunsetkuakatahotel.com")) {
         source = "Sunset Kuakata Website";
+      } else if (normalizedOrigin.includes("suncarehospital.com")) {
+        source = "Sun Care Hospital Website";
       }
     }
     source = source || "WEBSITE";

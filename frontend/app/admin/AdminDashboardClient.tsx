@@ -126,8 +126,8 @@ export function AdminDashboardClient() {
   const [createAdminError, setCreateAdminError] = useState<string | null>(null);
   const [createAdminSuccess, setCreateAdminSuccess] = useState<string | null>(null);
 
-  // Navigation Tab State ("leads" | "sunset-group" | "qr" | "packages" | "admins")
-  const [activeTab, setActiveTab] = useState<"leads" | "sunset-group" | "qr" | "packages" | "admins">("leads");
+  // Navigation Tab State ("leads" | "sunset-group" | "sun-care" | "qr" | "packages" | "admins")
+  const [activeTab, setActiveTab] = useState<"leads" | "sunset-group" | "sun-care" | "qr" | "packages" | "admins">("leads");
 
   // Admin Users List State
   const [adminUsersList, setAdminUsersList] = useState<AdminUser[]>([]);
@@ -188,6 +188,12 @@ export function AdminDashboardClient() {
   const isQrLead = (lead: Lead) => {
     const source = (lead.source || extractLeadSource(lead.message) || "").toLowerCase();
     return source === "qr_scan" || source === "qr scan" || source === "qr";
+  };
+
+  const isSunCareLead = (lead: Lead) => {
+    if (lead.projectSlug === "sun-care") return true;
+    const source = (lead.source || extractLeadSource(lead.message) || "").toLowerCase();
+    return source.includes("sun care") || source.includes("suncarehospital");
   };
 
   // Lead Notes Modal State
@@ -874,9 +880,12 @@ export function AdminDashboardClient() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.setAttribute("href", url);
-    const exportFileName = activeTab === "sunset-group"
-      ? `sunset-group-corporate-leads-${new Date().toISOString().slice(0, 10)}.csv`
-      : `sunset-kuakata-investor-leads-${new Date().toISOString().slice(0, 10)}.csv`;
+    const exportFileName =
+      activeTab === "sunset-group"
+        ? `sunset-group-corporate-leads-${new Date().toISOString().slice(0, 10)}.csv`
+        : activeTab === "sun-care"
+        ? `sun-care-hospital-leads-${new Date().toISOString().slice(0, 10)}.csv`
+        : `sunset-kuakata-investor-leads-${new Date().toISOString().slice(0, 10)}.csv`;
     link.setAttribute("download", exportFileName);
     document.body.appendChild(link);
     link.click();
@@ -1098,8 +1107,8 @@ export function AdminDashboardClient() {
 
         <div class="header">
           <div>
-            <h1 class="company-title">${activeTab === "sunset-group" ? "SUNSET GROUP (CORPORATE PORTAL)" : "SUNSET KUAKATA HOTEL & RESORT LTD."}</h1>
-            <p class="company-sub">${activeTab === "sunset-group" ? "Official Corporate Inquiries Report (www.sunsetgroupbd.com)" : "Investor Leads & CRM Management Official Report"}</p>
+            <h1 class="company-title">${activeTab === "sunset-group" ? "SUNSET GROUP (CORPORATE PORTAL)" : activeTab === "sun-care" ? "SUN CARE HOSPITAL" : "SUNSET KUAKATA HOTEL & RESORT LTD."}</h1>
+            <p class="company-sub">${activeTab === "sunset-group" ? "Official Corporate Inquiries Report (www.sunsetgroupbd.com)" : activeTab === "sun-care" ? "Sun Care Hospital Website Leads Report (www.suncarehospital.com)" : "Investor Leads & CRM Management Official Report"}</p>
           </div>
           <div class="report-meta">
             <div><strong>Generated:</strong> ${currentDate}</div>
@@ -1164,11 +1173,15 @@ export function AdminDashboardClient() {
 
   // Dedicated Scope Counts
   const kuakataLeadsCount = useMemo(
-    () => leads.filter((l) => !isSunsetGroupLead(l) && !isQrLead(l)).length,
+    () => leads.filter((l) => !isSunsetGroupLead(l) && !isSunCareLead(l) && !isQrLead(l)).length,
     [leads]
   );
   const sunsetGroupLeadsCount = useMemo(
     () => leads.filter((l) => isSunsetGroupLead(l) && !isQrLead(l)).length,
+    [leads]
+  );
+  const sunCareLeadsCount = useMemo(
+    () => leads.filter((l) => isSunCareLead(l) && !isQrLead(l)).length,
     [leads]
   );
   const qrLeadsCount = useMemo(() => leads.filter(isQrLead).length, [leads]);
@@ -1182,10 +1195,13 @@ export function AdminDashboardClient() {
       } else {
         if (isQrLead(lead)) return false;
 
-        // Partition by Tab (Sunset Kuakata vs Sunset Group Corporate)
+        // Partition by Tab (Sunset Kuakata vs Sunset Group vs Sun Care)
         const isSunset = isSunsetGroupLead(lead);
+        const isSunCare = isSunCareLead(lead);
+
         if (activeTab === "sunset-group" && !isSunset) return false;
-        if (activeTab === "leads" && isSunset) return false;
+        if (activeTab === "sun-care" && !isSunCare) return false;
+        if (activeTab === "leads" && (isSunset || isSunCare)) return false;
       }
 
       // Visibility Filter (Active, Hidden, All)
@@ -1260,7 +1276,9 @@ export function AdminDashboardClient() {
         ? leads.filter(isQrLead)
         : activeTab === "sunset-group"
         ? leads.filter((l) => isSunsetGroupLead(l) && !isQrLead(l))
-        : leads.filter((l) => !isSunsetGroupLead(l) && !isQrLead(l));
+        : activeTab === "sun-care"
+        ? leads.filter((l) => isSunCareLead(l) && !isQrLead(l))
+        : leads.filter((l) => !isSunsetGroupLead(l) && !isSunCareLead(l) && !isQrLead(l));
     return scope.filter((l) => !hiddenLeadIds.has(l.id)).length;
   }, [leads, hiddenLeadIds, activeTab]);
 
@@ -1270,7 +1288,9 @@ export function AdminDashboardClient() {
         ? leads.filter(isQrLead)
         : activeTab === "sunset-group"
         ? leads.filter((l) => isSunsetGroupLead(l) && !isQrLead(l))
-        : leads.filter((l) => !isSunsetGroupLead(l) && !isQrLead(l));
+        : activeTab === "sun-care"
+        ? leads.filter((l) => isSunCareLead(l) && !isQrLead(l))
+        : leads.filter((l) => !isSunsetGroupLead(l) && !isSunCareLead(l) && !isQrLead(l));
     return scope.filter((l) => hiddenLeadIds.has(l.id)).length;
   }, [leads, hiddenLeadIds, activeTab]);
 
@@ -1299,7 +1319,9 @@ export function AdminDashboardClient() {
         ? leads.filter(isQrLead)
         : activeTab === "sunset-group"
         ? leads.filter((l) => isSunsetGroupLead(l) && !isQrLead(l))
-        : leads.filter((l) => !isSunsetGroupLead(l) && !isQrLead(l));
+        : activeTab === "sun-care"
+        ? leads.filter((l) => isSunCareLead(l) && !isQrLead(l))
+        : leads.filter((l) => !isSunsetGroupLead(l) && !isSunCareLead(l) && !isQrLead(l));
     const total = scope.length;
     const newCount = scope.filter((l) => l.status === "NEW").length;
     const contacted = scope.filter((l) => l.status === "CONTACTED").length;
@@ -1642,6 +1664,21 @@ export function AdminDashboardClient() {
           </button>
 
           <button
+            onClick={() => setActiveTab("sun-care")}
+            className={`pb-3 font-semibold text-xs sm:text-base border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 sm:gap-2 whitespace-nowrap ${
+              activeTab === "sun-care"
+                ? "border-blue-700 text-blue-900 font-bold"
+                : "border-transparent text-grey-700 hover:text-ink"
+            }`}
+          >
+            <Building2 className="w-4 h-4 text-blue-700" />
+            <span>Sun Care Leads</span>
+            <span className="bg-blue-50 text-blue-900 text-xs px-2 py-0.5 rounded-full font-bold border border-blue-200">
+              {sunCareLeadsCount}
+            </span>
+          </button>
+
+          <button
             onClick={() => setActiveTab("qr")}
             className={`pb-3 font-semibold text-xs sm:text-base border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 sm:gap-2 whitespace-nowrap ${
               activeTab === "qr"
@@ -1687,8 +1724,8 @@ export function AdminDashboardClient() {
           </button>
         </div>
 
-        {/* TAB 1 & TAB 2: LEADS CRM (Kuakata & Sunset Group Views) */}
-        {(activeTab === "leads" || activeTab === "sunset-group") && (
+        {/* TAB 1 & TAB 2: LEADS CRM (Kuakata, Sunset Group & Sun Care Views) */}
+        {(activeTab === "leads" || activeTab === "sunset-group" || activeTab === "sun-care") && (
           <div className="space-y-6">
 
             {/* Sunset Group Corporate Banner (Visible on Sunset Group Tab) */}
@@ -1715,6 +1752,31 @@ export function AdminDashboardClient() {
                     <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                     <span>Cross-Domain Connected</span>
                   </span>
+                </div>
+              </div>
+            )}
+
+            {/* Sun Care Hospital Banner (Visible on Sun Care Tab) */}
+            {activeTab === "sun-care" && (
+              <div className="bg-gradient-to-r from-blue-50 to-sky-50 border border-blue-200/90 p-4 sm:p-5 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-blue-100 border border-blue-300 flex items-center justify-center flex-shrink-0 text-blue-900 shadow-2xs">
+                    <Building2 className="w-5 h-5 text-blue-900" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm sm:text-base font-bold text-blue-950 flex items-center gap-2 flex-wrap">
+                      <span>Sun Care Hospital Inquiries</span>
+                      <span className="text-[10px] bg-white border border-blue-300 text-blue-900 font-mono px-2 py-0.5 rounded-full">
+                        www.suncarehospital.com
+                      </span>
+                    </h3>
+                    <p className="text-xs text-blue-800 mt-0.5">
+                      Leads submitted from the Sun Care Hospital website are collected here separately for easy follow-up.
+                    </p>
+                  </div>
+                </div>
+                <div className="text-xs font-semibold text-blue-900 bg-white/70 border border-blue-200 px-3 py-1.5 rounded-lg self-start sm:self-auto">
+                  {sunCareLeadsCount} Sun Care Leads
                 </div>
               </div>
             )}

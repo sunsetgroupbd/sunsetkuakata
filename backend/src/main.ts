@@ -32,6 +32,10 @@ async function bootstrap() {
     "https://www.sunsetgroupbd.com",
     "http://sunsetgroupbd.com",
     "http://www.sunsetgroupbd.com",
+    "https://suncarehospital.com",
+    "https://www.suncarehospital.com",
+    "http://suncarehospital.com",
+    "http://www.suncarehospital.com",
   ];
 
   const allowedOrigins = Array.from(new Set([...defaultOrigins, ...rawOrigins]));
@@ -45,6 +49,7 @@ async function bootstrap() {
         origin.endsWith(".vercel.app") ||
         origin.includes("sunsetkuakatahotel.com") ||
         origin.includes("sunsetgroupbd.com") ||
+        origin.includes("suncarehospital.com") ||
         process.env.CORS_ORIGIN === "*"
       ) {
         return callback(null, true);
