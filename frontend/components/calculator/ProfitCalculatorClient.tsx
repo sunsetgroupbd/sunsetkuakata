@@ -46,10 +46,12 @@ export function ProfitCalculatorClient({
     { slug: "super-combo", nameEn: "Super Combo (4-in-1)", nameBn: "সুপার কম্বো (৪-ইন-১)" },
   ];
 
-  const [selectedProject, setSelectedProject] = useState<string>("sun-care");
-
   // Resilient fallback: ensure packages are always available
   const allPackages = packages && packages.length > 0 ? packages : seedPackages;
+  const initialPackage = allPackages.find((pkg) => pkg.slug === initialPackageSlug)
+    ?? seedPackages.find((pkg) => pkg.slug === initialPackageSlug
+      && !allPackages.some((livePkg) => livePkg.projectSlug === pkg.projectSlug));
+  const [selectedProject, setSelectedProject] = useState<string>(initialPackage?.projectSlug ?? "sun-care");
   const availablePackages = allPackages.filter((p) => p.projectSlug === selectedProject);
   const fallbackForProject = seedPackages.filter((p) => p.projectSlug === selectedProject);
   const currentProjectPackages =
@@ -58,7 +60,7 @@ export function ProfitCalculatorClient({
       : (fallbackForProject.length > 0 ? fallbackForProject : seedPackages.slice(0, 4));
 
   // Selected package tier
-  const [selectedTier, setSelectedTier] = useState<string>("bronze");
+  const [selectedTier, setSelectedTier] = useState<string>(initialPackage?.tier.toLowerCase() ?? "bronze");
 
   // Installment period simulator (0 = full payment, 12, 24, 36 months)
   const [installmentMonths, setInstallmentMonths] = useState<number>(24);

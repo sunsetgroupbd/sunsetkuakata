@@ -794,6 +794,7 @@ export function AdminQrPanel({ token, isBackendConnected = false }: AdminQrPanel
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-ink/10 bg-ash/50 text-[10px] uppercase tracking-wider text-grey-700 font-semibold">
+                    <th scope="col" className="py-3 px-4">No.</th>
                     <th className="py-3 px-4">Lead & Contact</th>
                     <th className="py-3 px-4">Project</th>
                     <th className="py-3 px-4">QR Label</th>
@@ -803,7 +804,7 @@ export function AdminQrPanel({ token, isBackendConnected = false }: AdminQrPanel
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-ink/10">
-                  {filteredLeads.map((lead) => {
+                  {filteredLeads.map((lead, index) => {
                     const campaign = campaigns.find(
                       (item) => item.id === lead.qrCampaignId
                     );
@@ -817,6 +818,9 @@ export function AdminQrPanel({ token, isBackendConnected = false }: AdminQrPanel
 
                     return (
                       <tr key={lead.id} className="hover:bg-sand/20 transition-colors">
+                        <td className="py-3.5 px-4 align-top tabular-nums text-grey-700">
+                          {index + 1}
+                        </td>
                         <td className="py-3.5 px-4 space-y-1">
                           <div className="font-bold text-ink text-sm">
                             {lead.fullName}
@@ -904,7 +908,7 @@ export function AdminQrPanel({ token, isBackendConnected = false }: AdminQrPanel
             </div>
 
             <div className="md:hidden divide-y divide-ink/10">
-              {filteredLeads.map((lead) => {
+              {filteredLeads.map((lead, index) => {
                 const campaign = campaigns.find(
                   (item) => item.id === lead.qrCampaignId
                 );
@@ -920,7 +924,10 @@ export function AdminQrPanel({ token, isBackendConnected = false }: AdminQrPanel
                   <div key={lead.id} className="p-4 space-y-3">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <p className="font-bold text-sm text-ink">{lead.fullName}</p>
+                        <p className="flex items-center gap-1.5 font-bold text-sm text-ink">
+                          <span className="text-xs tabular-nums text-grey-700">#{index + 1}</span>
+                          {lead.fullName}
+                        </p>
                         <p className="mt-0.5 text-[10px] text-grey-500">
                           {formatLeadDate(lead.createdAt)}
                         </p>

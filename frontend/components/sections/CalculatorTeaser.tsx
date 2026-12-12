@@ -1,10 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
-import { Package } from "@/lib/types";
+import { Package, PackageTier } from "@/lib/types";
 import { seedPackages } from "@/data/packages";
-import { useLanguage, formatCurrencyBDT, formatLakhBDT } from "@/lib/i18n";
+import { useLanguage, formatLakhBDT } from "@/lib/i18n";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Calculator, ArrowRight } from "lucide-react";
@@ -13,12 +12,30 @@ interface CalculatorTeaserProps {
   packages: Package[];
 }
 
-export function CalculatorTeaser({ packages }: CalculatorTeaserProps) {
-  const { locale, t, formatNumber } = useLanguage();
-  const safePackages = packages && packages.length > 0 ? packages : seedPackages;
-  const [selectedSlug, setSelectedSlug] = useState<string>(safePackages[0]?.slug || "bronze");
+const PREVIEW_PROJECT = "sun-care";
+const TIERS: { tier: PackageTier; en: string; bn: string }[] = [
+  { tier: "BRONZE", en: "Bronze", bn: "ব্রোঞ্জ" },
+  { tier: "SILVER", en: "Silver", bn: "সিলভার" },
+  { tier: "GOLD", en: "Gold", bn: "গোল্ড" },
+  { tier: "PLATINUM", en: "Platinum", bn: "প্লাটিনাম" },
+];
 
-  const currentPkg = safePackages.find((p) => p.slug === selectedSlug) || safePackages[0] || seedPackages[0];
+export function CalculatorTeaser({ packages }: CalculatorTeaserProps) {
+  const { locale, formatNumber } = useLanguage();
+  const livePackages = packages.filter((pkg) => pkg.projectSlug === PREVIEW_PROJECT);
+  const previewPackages = livePackages.length > 0
+    ? livePackages
+    : seedPackages.filter((pkg) => pkg.projectSlug === PREVIEW_PROJECT);
+  const options = TIERS.flatMap(({ tier, en, bn }) => {
+    const pkg = previewPackages.find((item) => item.tier === tier);
+    return pkg ? [{ pkg, label: locale === "bn" ? bn : en }] : [];
+  });
+  const [selectedTier, setSelectedTier] = useState<PackageTier>("BRONZE");
+
+  const currentPkg = (options.find(({ pkg }) => pkg.tier === selectedTier) ?? options[0])?.pkg;
+  const calculatorHref = currentPkg
+    ? `/profit-calculator?package=${encodeURIComponent(currentPkg.slug)}`
+    : "/profit-calculator";
 
   return (
     <section className="bg-white py-16 sm:py-24 border-b border-ink/10">
@@ -45,7 +62,7 @@ export function CalculatorTeaser({ packages }: CalculatorTeaserProps) {
               </p>
 
               <div className="pt-2">
-                <Button href={`/profit-calculator?package=${selectedSlug}`} variant="secondary" className="rounded-xl">
+                <Button href={calculatorHref} variant="secondary" className="rounded-xl">
                   {locale === "bn" ? "পূর্ণাঙ্গ ক্যালকুলেটর খুলুন" : "Open Full Calculator"}
                   <ArrowRight className="w-4 h-4 ml-2" />
                 </Button>
@@ -56,21 +73,23 @@ export function CalculatorTeaser({ packages }: CalculatorTeaserProps) {
             <div className="lg:col-span-6">
               <Card variant="white" className="space-y-6 rounded-2xl shadow-sm p-6 sm:p-8">
                 <div>
-                  <label className="block text-xs uppercase tracking-wider text-grey-700 font-medium mb-3">
-                    {locale === "bn" ? "প্যাকেজ নির্বাচন করুন:" : "Select Ownership Package:"}
-                  </label>
+                  <p className="block text-xs uppercase tracking-wider text-grey-700 font-medium mb-3">
+                    {locale === "bn" ? "মালিকানা প্যাকেজ নির্বাচন করুন — সান কেয়ার হসপিটাল" : "Select Ownership Package — Sun Care Hospital"}
+                  </p>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                    {packages.slice(0, 4).map((pkg) => (
+                    {options.map(({ pkg, label }) => (
                       <button
                         key={pkg.id}
-                        onClick={() => setSelectedSlug(pkg.slug)}
+                        type="button"
+                        onClick={() => setSelectedTier(pkg.tier)}
+                        aria-pressed={currentPkg?.id === pkg.id}
                         className={`px-3 py-2.5 text-xs font-semibold border text-center transition-all cursor-pointer rounded-xl ${
-                          selectedSlug === pkg.slug
+                          currentPkg?.id === pkg.id
                             ? "bg-green-900 text-white border-green-900 shadow-sm"
                             : "bg-paper text-ink border-ink/15 hover:border-green-900/50"
                         }`}
                       >
-                        {t(pkg, "name").split(" ")[0]}
+                        {label}
                       </button>
                     ))}
                   </div>
@@ -132,4 +151,3 @@ export function CalculatorTeaser({ packages }: CalculatorTeaserProps) {
     </section>
   );
 }
-

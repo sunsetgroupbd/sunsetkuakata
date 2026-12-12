@@ -1971,6 +1971,7 @@ export function AdminDashboardClient() {
                 <table className="w-full text-left border-collapse text-xs sm:text-sm">
                   <thead>
                     <tr className="bg-ash/50 border-b border-ink/10 text-grey-700 uppercase tracking-wider text-[11px] font-semibold">
+                      <th scope="col" className="py-3.5 px-4">No.</th>
                       <th className="py-3.5 px-4">Client Name & Contact</th>
                       <th className="py-3.5 px-4">Interested Project & Tier</th>
                       <th className="py-3.5 px-4">Inquiry / Note</th>
@@ -1981,12 +1982,12 @@ export function AdminDashboardClient() {
                   <tbody className="divide-y divide-ink/10">
                     {filteredLeads.length === 0 ? (
                       <tr>
-                        <td colSpan={5} className="py-12 text-center text-grey-700 text-sm">
+                        <td colSpan={6} className="py-12 text-center text-grey-700 text-sm">
                           No inquiries found matching your filters.
                         </td>
                       </tr>
                     ) : (
-                      paginatedLeads.map((lead) => {
+                      paginatedLeads.map((lead, index) => {
                         const isSunsetLead = isSunsetGroupLead(lead);
                         const whatsappMsg = encodeURIComponent(
                           isSunsetLead
@@ -2011,6 +2012,9 @@ export function AdminDashboardClient() {
                                 : "hover:bg-sand/20"
                             }`}
                           >
+                            <td className="py-4 px-4 align-top tabular-nums text-grey-700">
+                              {(currentPage - 1) * pageSize + index + 1}
+                            </td>
                             {/* Client & Contact */}
                             <td className="py-4 px-4 space-y-1">
                               <div className="flex items-center gap-2">
@@ -2183,7 +2187,7 @@ export function AdminDashboardClient() {
                     No inquiries found matching your filters.
                   </div>
                 ) : (
-                  paginatedLeads.map((lead) => {
+                  paginatedLeads.map((lead, index) => {
                     const isSunsetLead = isSunsetGroupLead(lead);
                     const whatsappMsg = encodeURIComponent(
                       isSunsetLead
@@ -2212,6 +2216,9 @@ export function AdminDashboardClient() {
                         <div className="flex items-start justify-between gap-2">
                           <div>
                             <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="text-xs font-semibold tabular-nums text-grey-700">
+                                #{(currentPage - 1) * pageSize + index + 1}
+                              </span>
                               <span className="font-bold text-ink text-sm sm:text-base leading-tight">
                                 {lead.fullName}
                               </span>
