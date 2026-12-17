@@ -58,10 +58,12 @@ ssh root@YOUR_VPS_IP
 ```
 
 ### Step 2: Download ONLY the Backend Folder (Sparse Checkout)
-This pulls **only** the `backend` folder from GitHub without downloading the frontend:
+This pulls **only** the `backend` folder from GitHub without downloading the frontend.
+
+The project root on our VPS is **`/var/www/sunsetkuakata`**:
 ```bash
-mkdir -p /var/www/sunset-backend
-cd /var/www/sunset-backend
+mkdir -p /var/www/sunsetkuakata
+cd /var/www/sunsetkuakata
 
 git init
 git remote add origin https://github.com/sunsetgroupbd/sunsetkuakata.git
@@ -74,7 +76,7 @@ cd backend
 ```
 
 ### Step 3: Create Production `.env`
-Inside `/var/www/sunset-backend/backend`:
+Inside `/var/www/sunsetkuakata/backend`:
 ```bash
 nano .env
 ```
@@ -170,7 +172,7 @@ Log in to your VPS terminal and run:
 
 ```bash
 # 1. Navigate to the project root
-cd /var/www/sunset-hotel-api
+cd /var/www/sunsetkuakata
 
 # 2. Pull the latest code from GitHub
 git pull origin main
@@ -179,7 +181,10 @@ git pull origin main
 cd backend
 docker compose -p sunset-hotel up --build -d
 
-# 4. Check that the backend is running cleanly
+# 4. Verify the container is running
+docker compose -p sunset-hotel ps
+
+# 5. Check logs (Ctrl + C to exit, the backend keeps running)
 docker compose -p sunset-hotel logs -f --tail=30
 ```
 *(Press `Ctrl + C` anytime to exit the logs view — the backend stays running in the background).*
@@ -189,7 +194,7 @@ docker compose -p sunset-hotel logs -f --tail=30
 ### 💡 Quick One-Liner (Copy-Paste)
 You can run all update commands in a single command on your VPS:
 ```bash
-cd /var/www/sunset-hotel-api && git pull origin main && cd backend && docker compose -p sunset-hotel up --build -d && docker compose -p sunset-hotel ps
+cd /var/www/sunsetkuakata && git pull origin main && cd backend && docker compose -p sunset-hotel up --build -d && docker compose -p sunset-hotel ps
 ```
 
 ---
@@ -204,12 +209,25 @@ cd /var/www/sunset-hotel-api && git pull origin main && cd backend && docker com
 #### 1. "error: Your local changes would be overwritten by merge" on `git pull`
 If you accidentally edited files directly on the VPS:
 ```bash
-cd /var/www/sunset-hotel-api
+cd /var/www/sunsetkuakata
 git stash
 git pull origin main
 ```
 
-#### 2. How to verify the live API after an update:
+#### 2. "cd: /var/www/sunset-hotel-api: No such file or directory"
+Use the actual project root on the VPS:
+```bash
+ls -la /var/www
+# Look for the project folder (currently sunsetkuakata)
+cd /var/www/sunsetkuakata
+```
+
+You can also ask Docker for the exact compose folder:
+```bash
+docker inspect sunset-hotel-backend --format '{{ index .Config.Labels "com.docker.compose.project.working_dir" }}'
+```
+
+#### 3. How to verify the live API after an update:
 ```bash
 # Test local container response on VPS:
 curl -I http://localhost:4000/api/v1/packages
