@@ -50,6 +50,7 @@ interface QrLead {
 interface AdminQrPanelProps {
   token: string;
   isBackendConnected?: boolean;
+  onSessionExpired?: () => void;
 }
 
 const PROJECT_NAMES: Record<string, string> = {
@@ -92,7 +93,11 @@ function formatLeadDate(value: string) {
   });
 }
 
-export function AdminQrPanel({ token, isBackendConnected = false }: AdminQrPanelProps) {
+export function AdminQrPanel({
+  token,
+  isBackendConnected = false,
+  onSessionExpired,
+}: AdminQrPanelProps) {
   const [campaigns, setCampaigns] = useState<QrCampaign[]>([]);
   const [selectedCampaignId, setSelectedCampaignId] = useState<string | null>(null);
   const [qrDataUrl, setQrDataUrl] = useState("");
@@ -122,6 +127,11 @@ export function AdminQrPanel({ token, isBackendConnected = false }: AdminQrPanel
           headers: { Authorization: `Bearer ${token}` },
         });
 
+        if (res.status === 401) {
+          onSessionExpired?.();
+          return;
+        }
+
         if (!res.ok) {
           throw new Error("Could not load QR campaigns");
         }
@@ -148,7 +158,7 @@ export function AdminQrPanel({ token, isBackendConnected = false }: AdminQrPanel
         setIsLoadingCampaigns(false);
       }
     },
-    [token]
+    [token, onSessionExpired]
   );
 
   const loadLeads = useCallback(async () => {
@@ -157,6 +167,11 @@ export function AdminQrPanel({ token, isBackendConnected = false }: AdminQrPanel
       const res = await fetch(`${API_BASE_URL}/inquiries?source=QR`, {
         headers: { Authorization: `Bearer ${token}` },
       });
+
+      if (res.status === 401) {
+        onSessionExpired?.();
+        return;
+      }
 
       if (!res.ok) {
         throw new Error("Could not load QR leads");
@@ -169,7 +184,7 @@ export function AdminQrPanel({ token, isBackendConnected = false }: AdminQrPanel
     } finally {
       setIsLoadingLeads(false);
     }
-  }, [token]);
+  }, [token, onSessionExpired]);
 
   useEffect(() => {
     loadCampaigns();
@@ -309,6 +324,11 @@ export function AdminQrPanel({ token, isBackendConnected = false }: AdminQrPanel
         }),
       });
 
+      if (res.status === 401) {
+        onSessionExpired?.();
+        return;
+      }
+
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
         throw new Error(json.message || "Could not create QR campaign");
@@ -339,6 +359,10 @@ export function AdminQrPanel({ token, isBackendConnected = false }: AdminQrPanel
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` },
       });
+      if (res.status === 401) {
+        onSessionExpired?.();
+        return;
+      }
       if (!res.ok) throw new Error("Delete failed");
       await loadCampaigns();
     } catch {
@@ -361,6 +385,10 @@ export function AdminQrPanel({ token, isBackendConnected = false }: AdminQrPanel
         },
         body: JSON.stringify({ status }),
       });
+      if (res.status === 401) {
+        onSessionExpired?.();
+        return;
+      }
       if (!res.ok) throw new Error("Status update failed");
     } catch {
       setLeads(previous);

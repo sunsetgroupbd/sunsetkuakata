@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { formatLakhBDT } from "@/lib/i18n";
@@ -356,6 +356,19 @@ export function AdminDashboardClient() {
     localStorage.removeItem("sunset_admin_user");
   };
 
+  // Admin JWTs expire after 7 days. Clear the stale token immediately instead
+  // of showing cached/mock leads as if they were live data.
+  const handleSessionExpired = useCallback(() => {
+    setToken(null);
+    setAdminUser(null);
+    setIsBackendConnected(false);
+    localStorage.removeItem("sunset_admin_token");
+    localStorage.removeItem("sunset_admin_user");
+    setLoginError(
+      "Your admin session expired. Please log in again to load the latest leads."
+    );
+  }, []);
+
   // Helper to persist admins in localStorage (for offline and fast UI sync)
   const saveAdminLocally = (newAdmin: AdminUser & { password?: string }) => {
     try {
@@ -420,6 +433,10 @@ export function AdminDashboardClient() {
           setIsBackendConnected(true);
           return;
         }
+      }
+      if (res.status === 401) {
+        handleSessionExpired();
+        return;
       }
       loadLocalAdmins();
     } catch {
@@ -602,6 +619,8 @@ export function AdminDashboardClient() {
         const json = await res.json();
         setLeads(json.data || []);
         setIsBackendConnected(true);
+      } else if (res.status === 401) {
+        handleSessionExpired();
       } else {
         loadMockLeads();
       }
@@ -2466,7 +2485,11 @@ export function AdminDashboardClient() {
 
         {/* TAB 3: QR LEAD CAPTURE */}
         {activeTab === "qr" && (
-          <AdminQrPanel token={token} isBackendConnected={isBackendConnected} />
+          <AdminQrPanel
+            token={token}
+            isBackendConnected={isBackendConnected}
+            onSessionExpired={handleSessionExpired}
+          />
         )}
 
         {/* TAB 4: PACKAGES & PRICING MANAGER */}
