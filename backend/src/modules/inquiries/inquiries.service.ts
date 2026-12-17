@@ -33,15 +33,23 @@ export class InquiriesService {
       }
     }
 
-    // Auto-detect website source if not explicitly provided
-    if (!source && origin) {
+    // Detect the first-party website from the request origin. Marketing
+    // attribution (Facebook Ad, Google Search, QR, ...) is preserved, but a
+    // generic label is replaced with the actual site so the admin can
+    // separate Kuakata / Group / Sun Care leads reliably.
+    if (origin) {
       const normalizedOrigin = origin.toLowerCase();
-      if (normalizedOrigin.includes("sunsetgroupbd.com")) {
-        source = "Sunset Group Website";
-      } else if (normalizedOrigin.includes("sunsetkuakatahotel.com")) {
-        source = "Sunset Kuakata Website";
-      } else if (normalizedOrigin.includes("suncarehospital.com")) {
-        source = "Sun Care Hospital Website";
+      const siteSource = normalizedOrigin.includes("sunsetgroupbd.com")
+        ? "Sunset Group Website"
+        : normalizedOrigin.includes("sunsetkuakatahotel.com")
+        ? "Sunset Kuakata Website"
+        : normalizedOrigin.includes("suncarehospital.com")
+        ? "Sun Care Hospital Website"
+        : null;
+      const isGenericSource =
+        !source || source.toUpperCase() === "WEBSITE" || source === "Website Direct";
+      if (siteSource && isGenericSource) {
+        source = siteSource;
       }
     }
     source = source || "WEBSITE";

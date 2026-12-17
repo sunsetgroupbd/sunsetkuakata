@@ -185,14 +185,27 @@ export function AdminDashboardClient() {
     return match ? match[1].trim() : null;
   };
 
+  // The stored `source` can still be the old "WEBSITE" default while the
+  // message tag holds the real site/campaign. Prefer the meaningful label.
+  const getLeadSourceLabel = (lead: Lead) => {
+    const stored = (lead.source || "").trim();
+    const fromMessage = extractLeadSource(lead.message) || "";
+    if (fromMessage && (!stored || stored.toUpperCase() === "WEBSITE")) {
+      return fromMessage;
+    }
+    return stored || fromMessage;
+  };
+
   const isQrLead = (lead: Lead) => {
-    const source = (lead.source || extractLeadSource(lead.message) || "").toLowerCase();
+    const source = getLeadSourceLabel(lead).toLowerCase();
     return source === "qr_scan" || source === "qr scan" || source === "qr";
   };
 
   const isSunCareLead = (lead: Lead) => {
-    if (lead.projectSlug === "sun-care") return true;
-    const source = (lead.source || extractLeadSource(lead.message) || "").toLowerCase();
+    // Sun Care tab is for leads from the Sun Care Hospital website only.
+    // A Sun Care project inquiry submitted on the Kuakata site stays in the
+    // Kuakata tab (filterable by project) so follow-up ownership stays clear.
+    const source = getLeadSourceLabel(lead).toLowerCase();
     return source.includes("sun care") || source.includes("suncarehospital");
   };
 
@@ -1184,10 +1197,13 @@ export function AdminDashboardClient() {
 
   // Helper to distinguish Sunset Group Corporate leads from Sunset Kuakata leads
   const isSunsetGroupLead = (lead: Lead) => {
+    // Sun Care website leads belong only to the Sun Care tab.
+    if (isSunCareLead(lead)) return false;
     if (lead.projectSlug === "sunset-group" || lead.projectSlug === "general") return true;
-    const src = extractLeadSource(lead.message);
-    if (src && (src.toLowerCase().includes("sunset") || src.toLowerCase().includes("sunsetgroupbd"))) return true;
-    return false;
+    const src = getLeadSourceLabel(lead).toLowerCase();
+    // Match the corporate site only. "Sunset Kuakata Website" also contains
+    // "sunset", so a plain substring check would misroute Kuakata leads.
+    return src.includes("sunset group") || src.includes("sunsetgroupbd");
   };
 
   // Dedicated Scope Counts
